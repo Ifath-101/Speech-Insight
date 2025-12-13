@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Meeting Analyzer</title>
+    <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+
+<div class="container">
+    <h1>🎙️ Meeting Performance Analyzer</h1>
+    <p class="subtitle">Upload an audio file to get speaker-wise transcription and emotion analysis</p>
+
+    <div class="upload-box">
+        <input type="file" id="audioFile" accept="audio/*">
+        <button onclick="upload()">Analyze Audio</button>
+    </div>
+
+    <div id="loader" class="loader hidden">
+        Analyzing audio, please wait...
+    </div>
+
+    <div id="result" class="result-box hidden">
+        <h2>Analysis Result</h2>
+        <div id="output"></div>
+    </div>
+</div>
+
+<script>
+async function upload() {
+    const fileInput = document.getElementById("audioFile");
+    if (!fileInput.files.length) {
+        alert("Please select an audio file.");
+        return;
+    }
+
+    document.getElementById("loader").classList.remove("hidden");
+    document.getElementById("result").classList.add("hidden");
+    document.getElementById("output").innerHTML = "";
+
+    const formData = new FormData();
+    formData.append("file", fileInput.files[0]);
+
+    const response = await fetch("/analyze", {
+        method: "POST",
+        body: formData
+    });
+
+    const data = await response.json();
+    const outputDiv = document.getElementById("output");
+
+    data.output.segments.forEach(seg => {
+        const block = document.createElement("div");
+        block.className = "segment";
+
+        block.innerHTML = `
+            <p class="speaker">${seg.speaker}:</p>
+            <p class="text">${seg.text}</p>
+            <p class="emotion">Emotion: <span>${seg.emotion}</span></p>
+        `;
+
+        outputDiv.appendChild(block);
+    });
+
+    document.getElementById("loader").classList.add("hidden");
+    document.getElementById("result").classList.remove("hidden");
+}
+</script>
+
+</body>
+</html>
