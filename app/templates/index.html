@@ -9,7 +9,7 @@
 
 <div class="container">
     <h1>🎙️ Meeting Performance Analyzer</h1>
-    <p class="subtitle">Upload an audio file to get speaker-wise transcription and emotion analysis</p>
+    <p class="subtitle">Upload an audio file to analyze leadership communication</p>
 
     <div class="upload-box">
         <input type="file" id="audioFile" accept="audio/*">
@@ -21,7 +21,22 @@
     </div>
 
     <div id="result" class="result-box hidden">
-        <h2>Analysis Result</h2>
+        <h2>Meeting Summary</h2>
+
+        <div class="segment">
+            <p class="speaker">Meeting Context</p>
+            <p id="meetingContext"></p>
+        </div>
+
+        <div class="segment">
+            <p class="speaker">Lead Evaluation</p>
+            <p><strong>Lead:</strong> <span id="leadName"></span></p>
+            <p><strong>Score:</strong> <span id="leadScore"></span></p>
+            <p><strong>Report:</strong></p>
+            <p id="leadReport"></p>
+        </div>
+
+        <h2>Conversation</h2>
         <div id="output"></div>
     </div>
 </div>
@@ -47,9 +62,16 @@ async function upload() {
     });
 
     const data = await response.json();
+    const result = data.output;
+
+    document.getElementById("meetingContext").textContent = result.meeting_context;
+    document.getElementById("leadName").textContent = result.lead_evaluation.lead_name;
+    document.getElementById("leadScore").textContent = result.lead_evaluation.score;
+    document.getElementById("leadReport").textContent = result.lead_evaluation.report;
+
     const outputDiv = document.getElementById("output");
 
-    data.output.segments.forEach(seg => {
+    result.segments.forEach(seg => {
         const block = document.createElement("div");
         block.className = "segment";
 

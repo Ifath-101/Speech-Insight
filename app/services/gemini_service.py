@@ -9,8 +9,9 @@ You are an AI speech analysis system.
 
 Analyze the given meeting audio and perform the following tasks:
 
-1. Identify distinct speakers and label them consistently as:
-   Speaker 1, Speaker 2, Speaker 3, etc.
+1. Identify distinct speakers and label them consistently according to their role in the context of an IT company.
+   - Specifically identify the Lead and the Junior Developer.
+   - Other roles may include HR, QA, Manager, etc.
 
 2. Produce a diarized transcript in chronological order.
 
@@ -20,12 +21,28 @@ Analyze the given meeting audio and perform the following tasks:
    - Assign exactly ONE emotion from:
      HAPPY, SAD, ANGRY, NEUTRAL
 
-4. Output the result STRICTLY in valid JSON format using this structure:
+4. Identify the overall meeting context.
+   Specifically evaluate the Lead's speech and assign a score between 0.0 and 1.0 based on:
+   - Making the junior developer comfortable (0.0-0.2)
+   - Praising good work (0.2-0.4)
+   - Constructive suggestions (0.4-0.7)
+   - Listening to junior developer ideas (0.7-0.9)
+   - Maintain professionalism and avoid unnecessary small talk
+
+5. Generate a concise report on the Lead's speech based on the above criteria.
+
+6. Output the result STRICTLY in valid JSON format using this structure:
 
 {
+  "meeting_context": "string",
+  "lead_evaluation": {
+    "lead_name": "string",
+    "score": 0.0,
+    "report": "string"
+  },
   "segments": [
     {
-      "speaker": "Speaker 1",
+      "speaker": "Lead / Junior Developer / QA / HR",
       "start_time": "HH:MM:SS",
       "end_time": "HH:MM:SS",
       "text": "spoken text here",
@@ -47,7 +64,6 @@ def analyze_audio(audio_path: str) -> dict:
     )
 
     model = genai.GenerativeModel(model_name=MODEL_NAME)
-
     response = model.generate_content([PROMPT, audio_file])
 
     try:
