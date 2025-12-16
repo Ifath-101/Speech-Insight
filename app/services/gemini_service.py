@@ -1,6 +1,8 @@
 import json
 import google.generativeai as genai
 from app.core.config import GEMINI_API_KEY, MODEL_NAME
+import logging
+import time
 
 genai.configure(api_key=GEMINI_API_KEY)
 
@@ -57,16 +59,38 @@ Rules:
 - Output JSON only
 """
 
+logger = logging.getLogger(__name__)
+
 def analyze_audio(audio_path: str) -> dict:
-    audio_file = genai.upload_file(
-        path=audio_path,
-        mime_type="audio/wav"
-    )
-
-    model = genai.GenerativeModel(model_name=MODEL_NAME)
-    response = model.generate_content([PROMPT, audio_file])
-
+    """
+    Upload audio to Gemini and get analysis result.
+    Logs upload and generation durations for debugging delays.
+    """
     try:
-        return json.loads(response.text)
+        logger.info("Uploading audio to Gemini: %s", audio_path)
+        start_upload = time.time()
+        audio_file = genai.upload_file(
+            path=audio_path,
+            mime_type="audio/wav"
+        )
+        logger.info("Audio uploaded in %.2f seconds", time.time() - start_upload)
+
+        logger.info("Starting Gemini content generation...")
+        start_gen = time.time()
+        model = genai.GenerativeModel(model_name=MODEL_NAME)
+        response = model.generate_content([PROMPT, audio_file])
+        logger.info("Gemini generation completed in %.2f seconds", time.time() - start_gen)
+
+        # Parse response
+        start_parse = time.time()
+        result = json.loads(response.text)
+        logger.info("JSON parsing completed in %.2f seconds", time.time() - start_parse)
+
+        return result
+
     except json.JSONDecodeError:
+        logger.exception("Gemini returned invalid JSON")
         raise ValueError("Gemini returned invalid JSON")
+    except Exception as e:
+        logger.exception("Error during analyze_audio")
+        raise e
