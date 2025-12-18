@@ -2,90 +2,258 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Meeting Analyzer</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Speech Performance Analyzer</title>
     <link rel="stylesheet" href="/static/styles.css">
 </head>
 <body>
 
 <div class="container">
-    <h1>🎙️ Meeting Performance Analyzer</h1>
-    <p class="subtitle">Upload an audio file to analyze leadership communication</p>
+    <header class="header">
+        <div class="icon-wrapper">
+            <span class="icon">🎙️</span>
+        </div>
+        <h1>Speech Performance Analyzer</h1>
+        <p class="subtitle">Evaluate any speech using your own custom criteria</p>
+    </header>
 
-    <div class="upload-box">
-        <input type="file" id="audioFile" accept="audio/*,video/*">
-        <button onclick="upload()">Analyze Audio</button>
+    <div class="card">
+        <h2 class="card-title">Upload Media</h2>
+        <div class="file-upload-wrapper">
+            <input type="file" id="mediaFile" accept="audio/*,video/*" class="file-input">
+            <label for="mediaFile" class="file-label">
+                <span class="upload-icon">📁</span>
+                <span class="file-text">Choose audio or video file</span>
+                <span class="file-name" id="fileName"></span>
+            </label>
+        </div>
+
+        <div class="form-group">
+            <label for="context">Context of the Speech</label>
+            <input type="text" id="context" placeholder="e.g., Appraisal meeting, Client presentation, Sales pitch">
+        </div>
+
+        <div class="form-group">
+            <label for="roles">People Involved <span class="label-hint">(comma separated)</span></label>
+            <input type="text" id="roles" placeholder="e.g., HR, Team Lead, Client, Manager">
+        </div>
+
+        <div class="form-group">
+            <label for="evaluateRole">Who should be evaluated?</label>
+            <input type="text" id="evaluateRole" placeholder="e.g., Team Lead">
+        </div>
     </div>
+
+    <div class="card">
+        <div class="card-header">
+            <div>
+                <h2 class="card-title">Evaluation Criteria</h2>
+                <p class="hint">Define your evaluation parameters. Total weight must equal 100%.</p>
+            </div>
+            <div class="weight-indicator" id="weightIndicator">
+                <span class="weight-label">Total:</span>
+                <span class="weight-value" id="totalWeight">0%</span>
+            </div>
+        </div>
+
+        <div id="criteriaContainer" class="criteria-container"></div>
+
+        <button class="btn-secondary" onclick="addCriteria()">
+            <span class="btn-icon">+</span> Add Criteria
+        </button>
+    </div>
+
+    <button class="btn-primary" onclick="upload()">
+        <span class="btn-text">Analyze Speech</span>
+        <span class="btn-icon-arrow">→</span>
+    </button>
 
     <div id="loader" class="loader hidden">
-        Analyzing audio, please wait...
+        <div class="spinner"></div>
+        <p>Analyzing speech performance...</p>
     </div>
 
-    <div id="result" class="result-box hidden">
-        <h2>Meeting Summary</h2>
-
-        <div class="segment">
-            <p class="speaker">Meeting Context</p>
-            <p id="meetingContext"></p>
+    <div id="result" class="result hidden">
+        <div class="result-header">
+            <h2>📊 Evaluation Report</h2>
         </div>
 
-        <div class="segment">
-            <p class="speaker">Lead Evaluation</p>
-            <p><strong>Lead:</strong> <span id="leadName"></span></p>
-            <p><strong>Score:</strong> <span id="leadScore"></span></p>
-            <p><strong>Report:</strong></p>
-            <p id="leadReport"></p>
+        <div class="result-overview">
+            <div class="overview-item">
+                <span class="overview-label">Context</span>
+                <span class="overview-value" id="outContext"></span>
+            </div>
+            <div class="overview-item">
+                <span class="overview-label">Evaluated Role</span>
+                <span class="overview-value" id="outRole"></span>
+            </div>
+            <div class="overview-item score-highlight">
+                <span class="overview-label">Overall Score</span>
+                <span class="overview-value score-value" id="outScore"></span>
+            </div>
         </div>
 
-        <h2>Conversation</h2>
-        <div id="output"></div>
+        <div class="result-section">
+            <h3>📈 Category Scores</h3>
+            <div id="categoryScores" class="category-scores"></div>
+        </div>
+
+        <div class="result-grid">
+            <div class="result-section">
+                <h3>✅ Strengths</h3>
+                <p id="strengths" class="result-text"></p>
+            </div>
+
+            <div class="result-section">
+                <h3>⚠️ Weaknesses</h3>
+                <p id="weaknesses" class="result-text"></p>
+            </div>
+        </div>
+
+        <div class="result-section">
+            <h3>💡 Areas to Improve</h3>
+            <p id="improvements" class="result-text"></p>
+        </div>
+
+        <div class="result-section final-remarks">
+            <h3>🎯 Final Remarks</h3>
+            <p id="finalRemarks" class="result-text"></p>
+        </div>
     </div>
 </div>
 
 <script>
-async function upload() {
-    const fileInput = document.getElementById("audioFile");
-    if (!fileInput.files.length) {
-        alert("Please select an audio file.");
-        return;
+// File input handling
+document.getElementById('mediaFile').addEventListener('change', function(e) {
+    const fileName = e.target.files[0]?.name || '';
+    const fileNameSpan = document.getElementById('fileName');
+    const fileText = document.querySelector('.file-text');
+    
+    if (fileName) {
+        fileNameSpan.textContent = fileName;
+        fileNameSpan.style.display = 'block';
+        fileText.textContent = 'File selected:';
+    } else {
+        fileNameSpan.textContent = '';
+        fileNameSpan.style.display = 'none';
+        fileText.textContent = 'Choose audio or video file';
     }
+});
+
+// Update total weight indicator
+function updateWeightIndicator() {
+    const criteriaRows = document.querySelectorAll(".criteria-row");
+    let totalWeight = 0;
+
+    criteriaRows.forEach(row => {
+        const weightInput = row.querySelector('input[type="number"]');
+        const weight = parseInt(weightInput.value) || 0;
+        totalWeight += weight;
+    });
+
+    const weightValue = document.getElementById('totalWeight');
+    const weightIndicator = document.getElementById('weightIndicator');
+    
+    weightValue.textContent = totalWeight + '%';
+    
+    if (totalWeight === 100) {
+        weightIndicator.classList.add('complete');
+        weightIndicator.classList.remove('incomplete');
+    } else if (totalWeight > 0) {
+        weightIndicator.classList.add('incomplete');
+        weightIndicator.classList.remove('complete');
+    } else {
+        weightIndicator.classList.remove('complete', 'incomplete');
+    }
+}
+
+function addCriteria() {
+    const div = document.createElement("div");
+    div.className = "criteria-row";
+    div.innerHTML = `
+        <input type="text" placeholder="Criteria name" class="criteria-name">
+        <input type="text" placeholder="Short description" class="criteria-desc">
+        <input type="number" placeholder="Weight %" min="1" max="100" class="criteria-weight">
+        <button class="btn-remove" onclick="this.parentElement.remove(); updateWeightIndicator();" title="Remove criteria">✕</button>
+    `;
+    
+    // Add event listener to weight input
+    const weightInput = div.querySelector('input[type="number"]');
+    weightInput.addEventListener('input', updateWeightIndicator);
+    
+    document.getElementById("criteriaContainer").appendChild(div);
+    updateWeightIndicator();
+}
+
+addCriteria(); // add first row by default
+
+async function upload() {
+    const file = document.getElementById("mediaFile").files[0];
+    if (!file) return alert("Please upload a file");
+
+    const criteriaRows = document.querySelectorAll(".criteria-row");
+    const rubric = [];
+    let totalWeight = 0;
+
+    criteriaRows.forEach(row => {
+        const inputs = row.querySelectorAll("input");
+        const name = inputs[0].value.trim();
+        const desc = inputs[1].value.trim();
+        const weight = parseInt(inputs[2].value);
+
+        if (name && desc && weight) {
+            rubric.push({ category: name, description: desc, weight });
+            totalWeight += weight;
+        }
+    });
+
+    if (rubric.length === 0) return alert("Add at least one criteria");
+    if (totalWeight !== 100) return alert("Total weight must be exactly 100%");
 
     document.getElementById("loader").classList.remove("hidden");
     document.getElementById("result").classList.add("hidden");
-    document.getElementById("output").innerHTML = "";
 
     const formData = new FormData();
-    formData.append("file", fileInput.files[0]);
+    formData.append("file", file);
+    formData.append("context", document.getElementById("context").value);
+    formData.append("roles", document.getElementById("roles").value);
+    formData.append("evaluate_role", document.getElementById("evaluateRole").value);
+    formData.append("rubric", JSON.stringify(rubric));
 
-    const response = await fetch("/analyze", {
-        method: "POST",
-        body: formData
-    });
+    const res = await fetch("/analyze", { method: "POST", body: formData });
+    const data = await res.json();
+    const r = data.output;
 
-    const data = await response.json();
-    const result = data.output;
+    document.getElementById("outContext").textContent = r.context;
+    document.getElementById("outRole").textContent = r.evaluated_role;
+    document.getElementById("outScore").textContent = r.overall_score + '%';
 
-    document.getElementById("meetingContext").textContent = result.meeting_context;
-    document.getElementById("leadName").textContent = result.lead_evaluation.lead_name;
-    document.getElementById("leadScore").textContent = result.lead_evaluation.score;
-    document.getElementById("leadReport").textContent = result.lead_evaluation.report;
-
-    const outputDiv = document.getElementById("output");
-
-    result.segments.forEach(seg => {
-        const block = document.createElement("div");
-        block.className = "segment";
-
-        block.innerHTML = `
-            <p class="speaker">${seg.speaker}:</p>
-            <p class="text">${seg.text}</p>
-            <p class="emotion">Emotion: <span>${seg.emotion}</span></p>
+    const container = document.getElementById("categoryScores");
+    container.innerHTML = "";
+    r.category_scores.forEach(c => {
+        const scoreCard = document.createElement("div");
+        scoreCard.className = "score-card";
+        scoreCard.innerHTML = `
+            <div class="score-card-header">
+                <span class="score-category">${c.category}</span>
+                <span class="score-badge">${c.score}%</span>
+            </div>
+            <div class="score-weight">Weight: ${c.weight}%</div>
+            <div class="score-comment">${c.comments}</div>
         `;
-
-        outputDiv.appendChild(block);
+        container.appendChild(scoreCard);
     });
+
+    document.getElementById("strengths").textContent = r.strengths;
+    document.getElementById("weaknesses").textContent = r.weaknesses;
+    document.getElementById("improvements").textContent = r.improvements;
+    document.getElementById("finalRemarks").textContent = r.final_remarks;
 
     document.getElementById("loader").classList.add("hidden");
     document.getElementById("result").classList.remove("hidden");
+    
+    // Smooth scroll to results
+    document.getElementById("result").scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 </script>
 

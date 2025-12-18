@@ -1,12 +1,18 @@
 from pydantic import BaseModel
 from typing import List
 
-class Segment(BaseModel):
-    speaker: str
-    start_time: str
-    end_time: str
-    text: str
-    emotion: str
+class CategoryScore(BaseModel):
+    category: str
+    weight: int
+    score: float
+    comments: str
 
 class AnalysisResponse(BaseModel):
-    segments: List[Segment]
+    context: str
+    evaluated_role: str
+    overall_score: float
+    category_scores: List[CategoryScore]
+    strengths: str
+    weaknesses: str
+    improvements: str
+    final_remarks: str
