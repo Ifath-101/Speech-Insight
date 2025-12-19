@@ -24,7 +24,9 @@ Instructions:
 - Judge fairly based on the criteria
 - Ignore other speakers
 - Be detailed and constructive
-- In the comments also include reason for the score given for each category
+- In the comments also include reason for the score given for each category 
+- Give a score for each category out of the assigned weight (ex if weight is 20, score should be out of 20)
+- Compute the overall score as total of category scores out of 100
 
 Return STRICT JSON:
 
