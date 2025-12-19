@@ -27,6 +27,7 @@ Instructions:
 - In the comments also include reason for the score given for each category 
 - Give a score for each category out of the assigned weight (ex if weight is 20, score should be out of 20)
 - Compute the overall score as total of category scores out of 100
+- If People invloved are given by name (without roles), add a another category at first called "Special Note" under category_scores and mention people names cannot be gauranteed under comments, keep weight and score as 0
 
 Return STRICT JSON:
 
