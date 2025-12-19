@@ -12,6 +12,8 @@ def extract_audio_from_video(video_path: str) -> str:
     audio_path = os.path.join(UPLOAD_DIR, audio_filename)
 
     video = VideoFileClip(video_path)
+    if video.audio is None:
+        raise ValueError("Uploaded video contains no audio track")
     video.audio.write_audiofile(audio_path, codec="pcm_s16le")
     video.close()
 

@@ -38,5 +38,6 @@ async def analyze(
 
         return {"status": "success", "output": result, "output_file": output_path}
 
-    except Exception as e:
-        raise HTTPException(500, str(e))
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+

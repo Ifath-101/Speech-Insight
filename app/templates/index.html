@@ -9,6 +9,7 @@
 <body>
 
 <div class="container">
+    <div id="errorBox" class="error-box hidden"></div>
     <header class="header">
         <div class="icon-wrapper">
             <span class="icon">🎙️</span>
@@ -177,7 +178,6 @@ function addCriteria() {
         <button class="btn-remove" onclick="this.parentElement.remove(); updateWeightIndicator();" title="Remove criteria">✕</button>
     `;
     
-    // Add event listener to weight input
     const weightInput = div.querySelector('input[type="number"]');
     weightInput.addEventListener('input', updateWeightIndicator);
     
@@ -185,30 +185,60 @@ function addCriteria() {
     updateWeightIndicator();
 }
 
-addCriteria(); // add first row by default
+addCriteria();
 
 async function upload() {
+    clearError();
+
     const file = document.getElementById("mediaFile").files[0];
-    if (!file) return alert("Please upload a file");
+    if (!file) {
+        showError("Please upload an audio or video file.");
+        return;
+    }
+
+    if (!document.getElementById("context").value.trim()) {
+        showError("Context of the speech is required.");
+        return;
+    }
+
+    if (!document.getElementById("roles").value.trim()) {
+        showError("Main people involved is required.");
+        return;
+    }
+
+    if (!document.getElementById("evaluateRole").value.trim()) {
+        showError("Please specify who should be evaluated.");
+        return;
+    }
 
     const criteriaRows = document.querySelectorAll(".criteria-row");
     const rubric = [];
     let totalWeight = 0;
 
-    criteriaRows.forEach(row => {
+    for (const row of criteriaRows) {
         const inputs = row.querySelectorAll("input");
         const name = inputs[0].value.trim();
         const desc = inputs[1].value.trim();
         const weight = parseInt(inputs[2].value);
 
-        if (name && desc && weight) {
-            rubric.push({ category: name, description: desc, weight });
-            totalWeight += weight;
+        if (!name || !desc || !weight) {
+            showError("All evaluation criteria fields must be filled.");
+            return;
         }
-    });
 
-    if (rubric.length === 0) return alert("Add at least one criteria");
-    if (totalWeight !== 100) return alert("Total weight must be exactly 100%");
+        rubric.push({ category: name, description: desc, weight });
+        totalWeight += weight;
+    }
+
+    if (rubric.length === 0) {
+        showError("Add at least one evaluation criterion.");
+        return;
+    }
+
+    if (totalWeight !== 100) {
+        showError("Total weight must be exactly 100%.");
+        return;
+    }
 
     document.getElementById("loader").classList.remove("hidden");
     document.getElementById("result").classList.add("hidden");
@@ -220,40 +250,63 @@ async function upload() {
     formData.append("evaluate_role", document.getElementById("evaluateRole").value);
     formData.append("rubric", JSON.stringify(rubric));
 
-    const res = await fetch("/analyze", { method: "POST", body: formData });
-    const data = await res.json();
-    const r = data.output;
+    try {
+        const res = await fetch("/analyze", { method: "POST", body: formData });
+        const data = await res.json();
 
-    document.getElementById("outContext").textContent = r.context;
-    document.getElementById("outRole").textContent = r.evaluated_role;
-    document.getElementById("outScore").textContent = r.overall_score + '%';
+        if (!res.ok) {
+            throw new Error(data.detail || "Analysis failed.");
+        }
 
-    const container = document.getElementById("categoryScores");
-    container.innerHTML = "";
-    r.category_scores.forEach(c => {
-        const scoreCard = document.createElement("div");
-        scoreCard.className = "score-card";
-        scoreCard.innerHTML = `
-            <div class="score-card-header">
-                <span class="score-category">${c.category}</span>
-                <span class="score-badge">${c.score}%</span>
-            </div>
-            <div class="score-weight">Weight: ${c.weight}%</div>
-            <div class="score-comment">${c.comments}</div>
-        `;
-        container.appendChild(scoreCard);
-    });
+        const r = data.output;
 
-    document.getElementById("strengths").textContent = r.strengths;
-    document.getElementById("weaknesses").textContent = r.weaknesses;
-    document.getElementById("improvements").textContent = r.improvements;
-    document.getElementById("finalRemarks").textContent = r.final_remarks;
+        document.getElementById("outContext").textContent = r.context;
+        document.getElementById("outRole").textContent = r.evaluated_role;
+        document.getElementById("outScore").textContent = r.overall_score + "%";
 
-    document.getElementById("loader").classList.add("hidden");
-    document.getElementById("result").classList.remove("hidden");
-    
-    // Smooth scroll to results
-    document.getElementById("result").scrollIntoView({ behavior: 'smooth', block: 'start' });
+        const container = document.getElementById("categoryScores");
+        container.innerHTML = "";
+
+        r.category_scores.forEach(c => {
+            const scoreCard = document.createElement("div");
+            scoreCard.className = "score-card";
+            scoreCard.innerHTML = `
+                <div class="score-card-header">
+                    <span class="score-category">${c.category}</span>
+                    <span class="score-badge">${c.score}%</span>
+                </div>
+                <div class="score-weight">Weight: ${c.weight}%</div>
+                <div class="score-comment">${c.comments}</div>
+            `;
+            container.appendChild(scoreCard);
+        });
+
+        document.getElementById("strengths").textContent = r.strengths;
+        document.getElementById("weaknesses").textContent = r.weaknesses;
+        document.getElementById("improvements").textContent = r.improvements;
+        document.getElementById("finalRemarks").textContent = r.final_remarks;
+
+        document.getElementById("loader").classList.add("hidden");
+        document.getElementById("result").classList.remove("hidden");
+        document.getElementById("result").scrollIntoView({ behavior: 'smooth' });
+
+    } catch (err) {
+        showError(err.message);
+        document.getElementById("loader").classList.add("hidden");
+    }
+}
+
+function showError(message) {
+    const box = document.getElementById("errorBox");
+    box.textContent = message;
+    box.classList.remove("hidden");
+    box.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function clearError() {
+    const box = document.getElementById("errorBox");
+    box.textContent = "";
+    box.classList.add("hidden");
 }
 </script>
 

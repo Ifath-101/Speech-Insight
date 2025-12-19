@@ -1,3 +1,4 @@
+from email.mime import audio
 import os
 import uuid
 import logging
@@ -7,6 +8,9 @@ import time
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
+
+def is_audio_silent(audio: AudioSegment) -> bool:
+    return audio.dBFS < -45
 
 def remove_silence(audio_path: str) -> str:
     """
@@ -19,6 +23,10 @@ def remove_silence(audio_path: str) -> str:
     # Load audio and convert to mono, 16kHz
     audio = AudioSegment.from_file(audio_path)
     audio = audio.set_channels(1).set_frame_rate(16000)
+
+    if is_audio_silent(audio):
+        raise ValueError("Uploaded media contains no audible speech")
+
     logger.info("Audio loaded and converted to mono 16kHz in %.2f seconds", time.time() - start_total)
 
     start_silence = time.time()

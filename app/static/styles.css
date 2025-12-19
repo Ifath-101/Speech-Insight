@@ -498,6 +498,19 @@ button {
     line-height: 1.6;
     font-size: 14px;
 }
+.error-box {
+    background: #ffecec;
+    color: #b00020;
+    border-left: 5px solid #b00020;
+    padding: 14px 18px;
+    border-radius: 6px;
+    margin-bottom: 20px;
+    font-size: 0.95rem;
+}
+
+.error-box.hidden {
+    display: none;
+}
 
 /* Responsive Design */
 @media (max-width: 768px) {
@@ -582,6 +595,14 @@ button {
     .file-name {
         margin-left: 0;
         margin-top: 10px;
+    }
+    .error-box {
+        font-size: 0.9rem;
+        padding: 12px;
+    }
+    .error-box {
+        font-size: 0.9rem;
+        padding: 12px;
     }
 }
 
